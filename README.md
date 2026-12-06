@@ -49,8 +49,8 @@ Target types: `web`, `api`, `web3`, `llm`, `mobile`, `cloud`, `ai`,
 
 Signals (examples): `idor`, `auth`, `sqli`, `xss`, `ssrf`, `ssti`, `rce`,
 `graphql`, `oauth`, `jwt`, `csrf`, `cors`, `race`, `logic`, `reentrancy`,
-`oracle`, `flashloan`, `llm`, `mcp`, `mobile`, `aws`, and more — see
-`bounty_stack.py plan --help` for the full list.
+`oracle`, `flashloan`, `llm`, `mcp`, `mobile`, `aws`, and more — 58 signals
+in total; see the `SIGNALS` dict in `bounty_stack.py` for the full list.
 
 ## Workflow
 
