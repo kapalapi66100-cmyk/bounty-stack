@@ -21,8 +21,8 @@ cp bounty-stack/SKILL.md ~/.hermes/skills/bounty-stack/
 chmod +x ~/.hermes/tools/bounty-stack/bounty_stack.py
 ```
 
-`bounty-stack` reads skills from `~/.hermes/skills` by default. Point it at a
-different library with `--skills-dir` (see `bounty_stack.py plan --help`).
+`bounty-stack` reads skills from `~/.hermes/skills` (fixed path — the library
+must live there).
 
 ## Usage
 
@@ -43,8 +43,9 @@ bounty_stack.py doctor
 bounty_stack.py init acme --type web --target acme.com
 ```
 
-Target types: `web`, `api`, `web3`, `llm`, `mobile`, `cloud`
-(aliases: `sdk` → api, `mcp` → llm, `contract` → web3).
+Target types: `web`, `api`, `web3`, `llm`, `mobile`, `cloud`, `ai`,
+`smart-contract` (aliases: `sdk` → api, `mcp` → llm, `ai` → llm,
+`contract` → web3, `smart-contract` → web3).
 
 Signals (examples): `idor`, `auth`, `sqli`, `xss`, `ssrf`, `ssti`, `rce`,
 `graphql`, `oauth`, `jwt`, `csrf`, `cors`, `race`, `logic`, `reentrancy`,
