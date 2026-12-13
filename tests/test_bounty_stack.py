@@ -87,7 +87,7 @@ class BountyStackTest(unittest.TestCase):
         r = self.cli("doctor", "--skills-dir", str(empty))
         self.assertEqual(r.returncode, 0)
         self.assertIn("0 skills, 0 playbooks", r.stdout)
-        self.assertIn("template refs missing: 125", r.stdout)
+        self.assertIn("template refs missing: 144", r.stdout)
 
     def test_plan_all_types_render(self):
         for t in ("web", "api", "web3", "llm", "mobile", "cloud"):
@@ -110,7 +110,7 @@ class BountyStackTest(unittest.TestCase):
         d = json.loads(r.stdout)
         self.assertEqual(d["type"], "web")
         cov = d["coverage"]
-        self.assertEqual(cov["total"], 29)  # web slots
+        self.assertEqual(cov["total"], 35)  # web slots
         self.assertGreater(cov["resolved"], 0)
         self.assertLess(cov["resolved"], cov["total"])
         self.assertNotIn("web:hunt-idor", cov["missing"])  # hunt-idor IS installed
@@ -200,7 +200,7 @@ class BountyStackTest(unittest.TestCase):
         copies = d["duplicates"]["hunt-idor"]["copies"]
         self.assertTrue(all(isinstance(c, dict) and "desc" in c for c in copies))
         missing = d["template_refs_missing"]
-        self.assertTrue(0 < len(missing) < 125)
+        self.assertTrue(0 < len(missing) < 144)
         self.assertNotIn("web:bug-bounty", missing)  # installed in fake lib
         self.assertIn("web:jsmax", missing)  # not installed in fake lib
 
@@ -315,7 +315,7 @@ class BountyStackTest(unittest.TestCase):
         r = self.cli("bundle", "--dir", str(out), "--skills-dir", str(self.lib))
         # Fake lib installs 7 of the 89 template names, so it reports missed.
         self.assertEqual(r.returncode, 1)
-        self.assertIn("copied: 7 skills, missed: 82", r.stdout)
+        self.assertIn("copied: 7 skills, missed: 93", r.stdout)
         # bug-bounty lives at the lib root; hunt-idor resolves to pack-a.
         self.assertTrue((out / "pack-a/hunt-idor/SKILL.md").exists())
         self.assertTrue((out / "bug-bounty/SKILL.md").exists())
@@ -480,7 +480,7 @@ class BundleTest(unittest.TestCase):
             capture_output=True, text=True, env=env, timeout=120)
         self.assertEqual(r.returncode, 0)
         self.assertIn("template refs missing: 0", r.stdout)
-        self.assertIn("89 skills", r.stdout)
+        self.assertIn("1229 skills", r.stdout)
 
 
 class RealLibraryHealthTest(unittest.TestCase):
