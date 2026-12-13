@@ -342,6 +342,11 @@ RULES = """\
 - Report only what the PoC proves; severity follows impact, not payload.
 - Duplicate-check and triage-gate run before every submit, no exceptions.
 - Proven means reproduced with a negative control, not just observed once.
+- Any severity counts, Low included: a proven Low beats an assumed Critical.
+- Every finding must be clear and real, never assumption: reproduced end to end,
+  with a negative control showing the same test fails when the bug is absent.
+- No proof, no finding: label unproven candidates as candidates, never as bugs.
+- If it cannot be reproduced, it does not go in the report, whatever it looks like.
 """
 
 # The skills library. Resolved once per run: --skills-dir (before or after

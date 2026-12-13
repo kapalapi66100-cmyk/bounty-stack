@@ -142,3 +142,11 @@ python3 tests/test_bounty_stack.py   # 44 tests
 ## License
 
 MIT — see `LICENSE`.
+
+## Finding rules
+
+- Any severity counts, Low included: a proven Low beats an assumed Critical.
+- Every finding must be clear and real, never assumption: reproduced end to end,
+  with a negative control showing the same test fails when the bug is absent.
+- No proof, no finding: label unproven candidates as candidates, never as bugs.
+- If it cannot be reproduced, it does not go in the report, whatever it looks like.

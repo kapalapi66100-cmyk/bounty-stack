@@ -275,3 +275,11 @@ Types: `ai`, `api`, `cloud`, `contract`, `llm`, `mcp`, `mobile`, `sdk`, `smart-c
   governance, proxy, permit, price-manipulation, takeover, rpc, dex, vault.
 - Verified: `doctor` (2241 skills, 85 playbooks, 89 duplicates, 0 missing refs),
   all 6 plan types resolve with 0 unmatched phases.
+
+## Finding rules
+
+- Any severity counts, Low included: a proven Low beats an assumed Critical.
+- Every finding must be clear and real, never assumption: reproduced end to end,
+  with a negative control showing the same test fails when the bug is absent.
+- No proof, no finding: label unproven candidates as candidates, never as bugs.
+- If it cannot be reproduced, it does not go in the report, whatever it looks like.
