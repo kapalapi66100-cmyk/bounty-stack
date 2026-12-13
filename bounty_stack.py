@@ -1,30 +1,43 @@
 #!/usr/bin/env python3
 """bounty-stack — build the right skill + playbook stack for a bug bounty target.
 
-Scans ~/.hermes/skills for SKILL.md and PLAYBOOK.md, then renders an ordered
+Scans a skills library for SKILL.md and PLAYBOOK.md, then renders an ordered
 phase plan (scope -> recon -> classify -> hunt -> validate -> report) for a
 target type. Nothing here attacks anything; it only routes knowledge.
+
+The skills library defaults to ~/.hermes/skills. Point at another library
+with --skills-dir or the BOUNTY_STACK_SKILLS_DIR environment variable.
+Each library gets its own registry cache, and the cache rebuilds
+automatically when the library changes.
 
 Usage:
   bounty_stack.py plan --type web --signals idor,graphql,jwt --target acme.com
   bounty_stack.py search idor
   bounty_stack.py playbook hunt-idor
   bounty_stack.py doctor
+  bounty_stack.py prune
+  bounty_stack.py usage hunt-idor
+  bounty_stack.py bundle --dir library --tarball --force
   bounty_stack.py init acme --type web --target acme.com
+  bounty_stack.py refresh --dir ~/bounty/acme
+  bounty_stack.py --version
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
+import shutil
 import sys
 from pathlib import Path
 
+VERSION = "1.9.0"
+
 HOME = Path.home()
-SKILLS = HOME / ".hermes" / "skills"
+DEFAULT_SKILLS = HOME / ".hermes" / "skills"
 CACHE = HOME / ".hermes" / "cache" / "bounty-stack"
-REGISTRY = CACHE / "registry.json"
 
 PACK_PRIORITY = [
     "claude-bughunter", "bug-bounty-hunter", "bug-bounty-agentic",
@@ -300,6 +313,65 @@ RULES = """\
 - Report only what the PoC proves; severity follows impact, not payload.
 """
 
+# The skills library. Resolved once per run: --skills-dir (before or after
+# the subcommand) wins, then BOUNTY_STACK_SKILLS_DIR, then ~/.hermes/skills.
+SKILLS: Path = DEFAULT_SKILLS
+
+
+def resolve_skills_dir(args) -> Path:
+    raw = getattr(args, "skills_dir", None) or os.environ.get("BOUNTY_STACK_SKILLS_DIR")
+    return Path(raw).expanduser() if raw else DEFAULT_SKILLS
+
+
+def registry_path(skills_dir: Path) -> Path:
+    digest = hashlib.sha1(str(skills_dir.resolve()).encode("utf-8")).hexdigest()[:12]
+    return CACHE / f"registry-{digest}.json"
+
+
+def library_fingerprint(skills_dir: Path) -> str:
+    """Change detector: sha1 over sorted (rel path, size, mtime) lines.
+
+    Stronger than count + newest mtime: it also catches a file replaced
+    with identical mtime, or a rename that keeps the newest mtime.
+    Stat only, no file reads.
+    """
+    lines = []
+    if skills_dir.exists():
+        for name in ("SKILL.md", "PLAYBOOK.md"):
+            for p in skills_dir.rglob(name):
+                try:
+                    rel = p.relative_to(skills_dir)
+                except ValueError:
+                    continue
+                if ".git" in rel.parts:
+                    continue
+                try:
+                    st = p.stat()
+                except OSError:
+                    continue
+                lines.append(f"{rel.as_posix()}:{st.st_size}:{st.st_mtime_ns}")
+    lines.sort()
+    return hashlib.sha1("\n".join(lines).encode("utf-8")).hexdigest()
+
+
+def dir_fingerprint(path: Path) -> dict:
+    """Map of relative file path -> content sha1 for every file under a dir.
+
+    Two skill dirs with equal fingerprints are byte-identical copies, so
+    one of them can be removed without losing anything.
+    """
+    out = {}
+    if not path.is_dir():
+        return out
+    for p in sorted(path.rglob("*")):
+        if p.is_file() and ".git" not in p.relative_to(path).parts:
+            try:
+                out[p.relative_to(path).as_posix()] = hashlib.sha1(
+                    p.read_bytes()).hexdigest()[:12]
+            except OSError:
+                out[p.relative_to(path).as_posix()] = "<unreadable>"
+    return out
+
 
 def parse_frontmatter(text: str) -> dict:
     if not text.startswith("---"):
@@ -323,40 +395,28 @@ def pack_of(rel: Path) -> str:
     return rel.parts[0] if len(rel.parts) > 1 else ""
 
 
-def build_registry() -> list[dict]:
+def build_registry(skills_dir: Path) -> list[dict]:
     entries = []
-    if not SKILLS.exists():
+    if not skills_dir.exists():
         return entries
-    for path in SKILLS.rglob("SKILL.md"):
-        rel = path.relative_to(SKILLS)
-        if ".git" in rel.parts:
-            continue
-        try:
-            meta = parse_frontmatter(path.read_text(encoding="utf-8", errors="ignore"))
-        except OSError:
-            continue
-        entries.append({
-            "name": meta.get("name") or path.parent.name,
-            "desc": meta.get("description", ""),
-            "type": "skill",
-            "path": str(path),
-            "pack": pack_of(rel),
-        })
-    for path in SKILLS.rglob("PLAYBOOK.md"):
-        rel = path.relative_to(SKILLS)
-        if ".git" in rel.parts:
-            continue
-        try:
-            meta = parse_frontmatter(path.read_text(encoding="utf-8", errors="ignore"))
-        except OSError:
-            continue
-        entries.append({
-            "name": meta.get("name") or path.parent.name,
-            "desc": meta.get("description", ""),
-            "type": "playbook",
-            "path": str(path),
-            "pack": pack_of(rel),
-        })
+    for fname, kind in (("SKILL.md", "skill"), ("PLAYBOOK.md", "playbook")):
+        for path in skills_dir.rglob(fname):
+            rel = path.relative_to(skills_dir)
+            if ".git" in rel.parts:
+                continue
+            try:
+                text = path.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            meta = parse_frontmatter(text)
+            entries.append({
+                "name": meta.get("name") or path.parent.name,
+                "desc": meta.get("description", ""),
+                "type": kind,
+                "path": str(path),
+                "pack": pack_of(rel),
+                "sha": hashlib.sha1(text.encode("utf-8")).hexdigest()[:12],
+            })
     # stable + de-duplicated by exact path
     seen, out = set(), []
     for e in entries:
@@ -368,16 +428,29 @@ def build_registry() -> list[dict]:
     return out
 
 
-def load_registry(rebuild: bool = False) -> list[dict]:
-    if rebuild or not REGISTRY.exists():
-        reg = build_registry()
-        CACHE.mkdir(parents=True, exist_ok=True)
-        REGISTRY.write_text(json.dumps(reg, indent=1), encoding="utf-8")
-        return reg
+CACHE_FORMAT = 2
+
+
+def load_registry(skills_dir: Path, rebuild: bool = False) -> list[dict]:
+    cache_file = registry_path(skills_dir)
+    fp = library_fingerprint(skills_dir)
+    if not rebuild and cache_file.exists():
+        try:
+            data = json.loads(cache_file.read_text(encoding="utf-8"))
+            if (isinstance(data, dict) and data.get("version") == CACHE_FORMAT
+                    and data.get("fingerprint") == fp):
+                return data["entries"]
+        except (OSError, json.JSONDecodeError, KeyError, TypeError):
+            pass  # stale, legacy (bare list / v1 dict) or corrupt -> rebuild
+    reg = build_registry(skills_dir)
     try:
-        return json.loads(REGISTRY.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return build_registry()
+        CACHE.mkdir(parents=True, exist_ok=True)
+        cache_file.write_text(
+            json.dumps({"version": CACHE_FORMAT, "fingerprint": fp,
+                        "entries": reg}, indent=1), encoding="utf-8")
+    except OSError:
+        pass
+    return reg
 
 
 def rank_key(e: dict):
@@ -386,7 +459,11 @@ def rank_key(e: dict):
 
 
 def resolve(name: str, reg: list[dict]) -> dict | None:
-    hits = [e for e in reg if e["name"] == name]
+    # Qualified name "pack:name" pins one copy when duplicates exist.
+    pack = None
+    if ":" in name:
+        pack, name = name.split(":", 1)
+    hits = [e for e in reg if e["name"] == name and (pack is None or e["pack"] == pack)]
     return sorted(hits, key=rank_key)[0] if hits else None
 
 
@@ -412,14 +489,20 @@ def score(e: dict, q: str) -> int:
 
 def plan_data(args) -> dict:
     t = TYPES[args.type]
-    reg = load_registry()
+    reg = load_registry(SKILLS, rebuild=getattr(args, "rebuild", False))
     phases = []
+    total, resolved = 0, 0
+    missing: list[str] = []
     for title, slots in t["phases"]:
         picked = []
         for name, why in slots:
+            total += 1
             hit = resolve(name, reg)
             if hit:
+                resolved += 1
                 picked.append({"name": name, "why": why, "type": hit["type"], "path": hit["path"]})
+            else:
+                missing.append(f"{args.type}:{name}")
         if any(k in title for k in ("Hunt", "Attack", "Classes")):
             extra = []
             for sig in [s.strip().lower() for s in (args.signals or "").split(",") if s.strip()]:
@@ -430,10 +513,16 @@ def plan_data(args) -> dict:
                 hit = resolve(cls, reg)
                 if hit and all(p["name"] != cls for p in picked):
                     extra.append({"name": cls, "why": f"signal: {sig}", "type": hit["type"], "path": hit["path"]})
+                elif not hit:
+                    extra.append({"name": f"(signal {sig}: {cls} not installed)",
+                                  "why": "skill missing from this library", "type": "note", "path": ""})
             picked.extend(extra)
         phases.append({"title": title, "items": picked})
-    return {"type": args.type, "label": t["label"], "target": args.target or "(unnamed)",
-            "signals": args.signals or "", "phases": phases, "rules": RULES}
+    coverage = {"resolved": resolved, "total": total, "missing": sorted(set(missing))}
+    return {"version": VERSION, "type": args.type, "label": t["label"],
+            "target": args.target or "(unnamed)",
+            "signals": args.signals or "", "phases": phases, "rules": RULES,
+            "coverage": coverage, "skills_dir": str(SKILLS)}
 
 
 def render_plan(d: dict) -> str:
@@ -453,8 +542,19 @@ def render_plan(d: dict) -> str:
             else:
                 out.append(f"{i}. read {it['path']} — {it['why']}")
         out.append("")
+    cov = d["coverage"]
+    if cov["missing"]:
+        out.append("## Coverage")
+        out.append(f"Resolved {cov['resolved']}/{cov['total']} template refs "
+                   f"from {d['skills_dir']}.")
+        shown = cov["missing"][:20]
+        out.append("Missing: " + ", ".join(shown)
+                   + (f" (+{len(cov['missing']) - len(shown)} more)" if len(cov["missing"]) > len(shown) else ""))
+        out.append("Install the missing skills, or point --skills-dir at a fuller library.")
+        out.append("")
     out.append("## Rules")
     out.extend(line for line in d["rules"].splitlines() if line.strip())
+    out.append(f"\n---\nGenerated by bounty-stack {VERSION}.")
     return "\n".join(out)
 
 
@@ -468,9 +568,14 @@ def cmd_plan(args) -> int:
 
 
 def cmd_search(args) -> int:
-    reg = load_registry(args.rebuild)
+    reg = load_registry(SKILLS, rebuild=args.rebuild)
     q = " ".join(args.query)
-    hits = sorted(((score(e, q), e) for e in reg), key=lambda x: (-x[0], rank_key(x[1])))
+    pool = reg
+    if args.type:
+        pool = [e for e in pool if e["type"] == args.type]
+    if args.pack:
+        pool = [e for e in pool if e["pack"] == args.pack]
+    hits = sorted(((score(e, q), e) for e in pool), key=lambda x: (-x[0], rank_key(x[1])))
     hits = [h for h in hits if h[0] > 0][: args.limit]
     if not hits:
         print("no match")
@@ -483,7 +588,7 @@ def cmd_search(args) -> int:
 
 
 def cmd_playbook(args) -> int:
-    reg = load_registry(args.rebuild)
+    reg = load_registry(SKILLS, rebuild=args.rebuild)
     e = resolve(args.name, reg)
     if not e:
         print(f"not found: {args.name}")
@@ -502,22 +607,190 @@ def cmd_playbook(args) -> int:
     return 0
 
 
+def cmd_prune(args) -> int:
+    """Remove byte-identical duplicate skill dirs. Dry-run by default.
+
+    Only a copy that resolve() would NOT pick is a candidate, and only when
+    its whole directory tree is byte-identical to the kept copy's tree
+    (same files, same content). Anything else is reported as skipped.
+    --confirm actually deletes; without it, nothing is removed.
+    """
+    reg = load_registry(SKILLS, rebuild=True)
+    by_name = {}
+    for e in reg:
+        by_name.setdefault(e["name"], []).append(e)
+    candidates, skipped = [], []
+    for name, copies in sorted(by_name.items()):
+        if len(copies) < 2:
+            continue
+        if len({x.get("sha") for x in copies}) != 1:
+            continue  # differing main-file content -> human must pick
+        kept = resolve(name, reg)
+        kept_dir = Path(kept["path"]).parent
+        kept_fp = dir_fingerprint(kept_dir)
+        for x in copies:
+            if x["path"] == kept["path"]:
+                continue
+            d = Path(x["path"]).parent
+            if dir_fingerprint(d) == kept_fp:
+                size = sum(p.stat().st_size for p in d.rglob("*")
+                           if p.is_file())
+                candidates.append((name, d, size))
+            else:
+                skipped.append((name, d, "dir contents differ from kept copy"))
+    if args.json:
+        print(json.dumps({
+            "library": str(SKILLS),
+            "candidates": [{"name": n, "path": str(d), "bytes": s}
+                           for n, d, s in candidates],
+            "total_bytes": sum(s for _, _, s in candidates),
+            "skipped": [{"name": n, "path": str(d), "reason": r}
+                        for n, d, r in skipped],
+            "confirm": bool(args.confirm),
+        }, indent=2))
+        return 0
+    total = sum(s for _, _, s in candidates)
+    print(f"library: {SKILLS}")
+    print(f"prunable identical duplicates: {len(candidates)} "
+          f"({total / 1024:.0f} KB)")
+    for n, d, s in candidates[: args.limit]:
+        print(f"  {n:<32} {d} ({s / 1024:.1f} KB)")
+    if skipped:
+        print(f"skipped (identical SKILL.md but differing dir): {len(skipped)}")
+        for n, d, r in skipped[: args.limit]:
+            print(f"  {n:<32} {d} ({r})")
+    if not candidates:
+        return 0
+    if not args.confirm:
+        print("Dry run only — nothing removed. Re-run with --confirm to delete.")
+        return 0
+    removed = 0
+    for n, d, s in candidates:
+        try:
+            shutil.rmtree(d)
+            removed += 1
+        except OSError as exc:
+            print(f"  FAILED to remove {d}: {exc}")
+    print(f"Removed {removed} duplicate dirs.")
+    return 0
+
+
+def cmd_bundle(args) -> int:
+    """(Re)build the core library bundle from the current library.
+
+    Copies exactly the skills the plan templates reference into the target
+    dir (preserving pack layout). With --tarball, also packs it into
+    bounty-stack-library.tar.gz next to the bundle dir. The bundle is a
+    generated artifact: rebuilding it from a fuller library is safe, and
+    it keeps the bundle from going stale when templates change.
+    """
+    import tarfile
+    reg = load_registry(SKILLS, rebuild=args.rebuild)
+    names = sorted(set(n for t, s in TYPES.items()
+                       for _, sl in s["phases"] for n, _ in sl))
+    target = Path(args.dir).expanduser()
+    if target.exists() and not args.force:
+        print(f"{target} already exists — pass --force to rebuild it")
+        return 1
+    if target.exists():
+        shutil.rmtree(target)
+    copied, missed = 0, []
+    for n in names:
+        e = resolve(n, reg)
+        if not e:
+            missed.append(n)
+            continue
+        src = Path(e["path"]).parent
+        rel = Path(e["path"]).relative_to(SKILLS).parent
+        shutil.copytree(src, target / rel)
+        copied += 1
+    print(f"bundle: {target}")
+    print(f"copied: {copied} skills, missed: {len(missed)}")
+    if missed:
+        print("  missing: " + ", ".join(missed))
+    if args.tarball:
+        tar_path = target.parent / "bounty-stack-library.tar.gz"
+        with tarfile.open(tar_path, "w:gz") as tf:
+            tf.add(target, arcname=target.name)
+        print(f"tarball: {tar_path} ({tar_path.stat().st_size / 1024 / 1024:.1f} MB)")
+    return 0 if not missed else 1
+
+
+def cmd_usage(args) -> int:
+    """Show where a skill is referenced by the plan templates.
+
+    Lists every (type, phase) slot that references the name, plus whether
+    the skill is installed and which copy resolve() picks. Useful before
+    pruning a skill or judging whether a duplicate copy matters.
+    """
+    reg = load_registry(SKILLS, rebuild=args.rebuild)
+    name = args.name
+    refs = []
+    for t, spec in TYPES.items():
+        for title, slots in spec["phases"]:
+            for n, _ in slots:
+                if n == name:
+                    refs.append(f"{t}: {title}")
+    entry = resolve(name, reg)
+    if args.json:
+        print(json.dumps({
+            "name": name,
+            "referenced_by": sorted(set(refs)),
+            "installed": bool(entry),
+            "picked": entry["path"] if entry else None,
+        }, indent=2))
+        return 0 if refs or entry else 1
+    if not refs and not entry:
+        print(f"no match: {name} is not referenced by any plan template "
+              f"and is not installed")
+        return 1
+    print(f"{name}")
+    if refs:
+        print(f"  referenced by {len(set(refs))} template slot(s):")
+        for r in sorted(set(refs)):
+            print(f"    - {r}")
+    else:
+        print("  not referenced by any plan template")
+    if entry:
+        print(f"  installed: {entry['type']}:{entry['pack']} — {entry['path']}")
+    else:
+        print("  not installed in this library")
+    return 0
+
+
 def cmd_doctor(args) -> int:
-    reg = load_registry(rebuild=True)
+    reg = load_registry(SKILLS, rebuild=True)
     skills = [e for e in reg if e["type"] == "skill"]
     books = [e for e in reg if e["type"] == "playbook"]
     packs = {}
     for e in reg:
         packs[e["pack"] or "(root)"] = packs.get(e["pack"] or "(root)", 0) + 1
-    print(f"registry: {len(skills)} skills, {len(books)} playbooks, {len(packs)} packs")
     duplicates = {}
     for e in reg:
         duplicates.setdefault(e["name"], []).append(e)
     dup = {k: v for k, v in duplicates.items() if len(v) > 1}
-    print(f"duplicate names: {len(dup)}")
-    for name in sorted(dup)[: args.limit]:
-        kinds = ", ".join(f"{x['type']}:{x['pack']}" for x in dup[name])
-        print(f"  {name:<32} {kinds}")
+    # A duplicate name whose copies have identical file content is safe to
+    # reduce to one copy; differing content needs a human to pick.
+    identical = {k: len({x.get("sha") for x in v}) == 1 for k, v in dup.items()}
+    # Which copy resolve() actually picks (the one plans will use).
+    picked = {k: resolve(k, reg)["path"] for k, v in dup.items()}
+    # For differing duplicates: which files actually differ from the kept
+    # copy (so the human knows what to compare).
+    differs_in = {}
+    for k, copies in dup.items():
+        if identical[k]:
+            differs_in[k] = []
+            continue
+        kept_fp = dir_fingerprint(Path(picked[k]).parent)
+        diff = set()
+        for x in copies:
+            if x["path"] == picked[k]:
+                continue
+            fp = dir_fingerprint(Path(x["path"]).parent)
+            for p in set(kept_fp) | set(fp):
+                if kept_fp.get(p) != fp.get(p):
+                    diff.add(p)
+        differs_in[k] = sorted(diff)
     missing = []
     for t, spec in TYPES.items():
         for _, slots in spec["phases"]:
@@ -525,10 +798,54 @@ def cmd_doctor(args) -> int:
                 if not resolve(name, reg):
                     missing.append(f"{t}:{name}")
     missing = sorted(set(missing))
+    if args.json:
+        print(json.dumps({
+            "version": VERSION,
+            "library": str(SKILLS),
+            "skills": len(skills),
+            "playbooks": len(books),
+            "packs": len(packs),
+            "duplicates": {
+                name: {"copies": [{"type": x["type"], "pack": x["pack"],
+                                   "desc": x["desc"][:120], "path": x["path"]}
+                                  for x in copies],
+                       "identical_content": identical[name],
+                       "differs_in": differs_in[name],
+                       "picked": picked[name]}
+                for name, copies in sorted(dup.items())},
+            "template_refs_missing": missing,
+            "registry_cache": str(registry_path(SKILLS)),
+        }, indent=2))
+        return 0
+    print(f"library: {SKILLS}")
+    print(f"registry: {len(skills)} skills, {len(books)} playbooks, {len(packs)} packs")
+    print(f"duplicate names: {len(dup)}")
+    for name in sorted(dup)[: args.limit]:
+        if identical[name]:
+            kinds = ", ".join(
+                f"{x['type']}:{x['pack']}{' (used)' if x['path'] == picked[name] else ''}"
+                for x in dup[name])
+            print(f"  {name:<32} {kinds} [identical content]")
+        else:
+            # Differing copies: show each copy's description so they can be
+            # told apart without opening the files, plus which files differ.
+            print(f"  {name} [differing content]")
+            for x in dup[name]:
+                used = " (used)" if x["path"] == picked[name] else ""
+                print(f"    - {x['type']}:{x['pack']}{used} — {x['desc'][:80]}")
+            if differs_in[name]:
+                print(f"    differs in: {', '.join(differs_in[name][:6])}"
+                      + (f" (+{len(differs_in[name]) - 6} more)"
+                         if len(differs_in[name]) > 6 else ""))
+    if dup:
+        print("  (pin one copy with pack:name, e.g. playbook recon-skills:hunt-idor;")
+        print("   identical-content duplicates are safe to reduce to one copy)")
     print(f"template refs missing: {len(missing)}")
     for m in missing[: args.limit]:
         print(f"  {m}")
-    print(f"registry cache: {REGISTRY}")
+    if missing:
+        print("  (install the missing skills, or point --skills-dir at a fuller library)")
+    print(f"registry cache: {registry_path(SKILLS)}")
     return 0
 
 
@@ -547,10 +864,17 @@ def cmd_init(args) -> int:
         notes.write_text(
             f"# Notes — {args.name}\n\nTarget: {args.target or '(tbd)'}\n\n"
             "## Timeline\n- \n\n## Hypotheses\n- \n\n## Dead ends\n- \n", encoding="utf-8")
-    (root / "findings" / "README.md").write_text(
-        "# Findings\n\nOne file per candidate: state, impact, repro, evidence path.\n", encoding="utf-8")
+    findings_readme = root / "findings" / "README.md"
+    if not findings_readme.exists():
+        findings_readme.write_text(
+            "# Findings\n\nOne file per candidate: state, impact, repro, evidence path.\n",
+            encoding="utf-8")
     d = plan_data(args)
     (root / "STACK.md").write_text(render_plan(d) + "\n", encoding="utf-8")
+    (root / ".bounty-stack.json").write_text(
+        json.dumps({"name": args.name, "type": args.type,
+                    "target": args.target or "", "signals": args.signals or "",
+                    "version": VERSION}, indent=2), encoding="utf-8")
     print(f"engagement: {root}")
     for sub in ("scope.md", "notes.md", "STACK.md", "findings/", "evidence/", "pocs/", "reports/"):
         print(f"  {sub}")
@@ -558,8 +882,50 @@ def cmd_init(args) -> int:
     return 0
 
 
+def cmd_refresh(args) -> int:
+    root = Path(args.dir).expanduser()
+    if not root.is_dir():
+        print(f"not found: {root}")
+        return 1
+    meta_file = root / ".bounty-stack.json"
+    if getattr(args, "type", None):
+        t, target, signals = args.type, args.target, args.signals
+    elif meta_file.exists():
+        try:
+            meta = json.loads(meta_file.read_text(encoding="utf-8"))
+            t = TYPE_ALIASES.get(meta["type"], meta["type"])
+            target, signals = meta.get("target", ""), meta.get("signals", "")
+        except (OSError, json.JSONDecodeError, KeyError):
+            print(f"cannot read {meta_file}; pass --type/--target explicitly")
+            return 1
+    else:
+        print("no --type given and no .bounty-stack.json in that dir; "
+              "pass --type/--target explicitly")
+        return 1
+    args.type, args.target, args.signals = t, target, signals
+    d = plan_data(args)
+    (root / "STACK.md").write_text(render_plan(d) + "\n", encoding="utf-8")
+    meta_file.write_text(
+        json.dumps({"name": root.name, "type": t, "target": target or "",
+                    "signals": signals or "", "version": VERSION}, indent=2),
+        encoding="utf-8")
+    print(f"refreshed: {root / 'STACK.md'}")
+    cov = d["coverage"]
+    print(f"coverage: {cov['resolved']}/{cov['total']} template refs resolved")
+    return 0
+
+
+def _add_skills_dir(p):
+    p.add_argument("--skills-dir", default=argparse.SUPPRESS,
+                   help="skills library path (default ~/.hermes/skills, or $BOUNTY_STACK_SKILLS_DIR)")
+
+
 def main(argv=None) -> int:
+    global SKILLS
     p = argparse.ArgumentParser(prog="bounty-stack", description=__doc__.splitlines()[0])
+    p.add_argument("--version", action="version", version=f"bounty-stack {VERSION}")
+    p.add_argument("--skills-dir", default=None,
+                   help="skills library path (default ~/.hermes/skills, or $BOUNTY_STACK_SKILLS_DIR)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     pl = sub.add_parser("plan", help="render the stack for a target type")
@@ -567,23 +933,58 @@ def main(argv=None) -> int:
     pl.add_argument("--target", default="")
     pl.add_argument("--signals", default="", help="comma list, e.g. idor,graphql,jwt")
     pl.add_argument("--json", action="store_true")
+    pl.add_argument("--rebuild", action="store_true", help="rebuild the registry cache")
+    _add_skills_dir(pl)
     pl.set_defaults(func=cmd_plan)
 
     se = sub.add_parser("search", help="search skill/playbook names and descriptions")
     se.add_argument("query", nargs="+")
     se.add_argument("--limit", type=int, default=12)
     se.add_argument("--rebuild", action="store_true")
+    se.add_argument("--type", choices=["skill", "playbook"], default="",
+                    help="only show skills or only playbooks")
+    se.add_argument("--pack", default="", help="only show one pack")
+    _add_skills_dir(se)
     se.set_defaults(func=cmd_search)
 
     pb = sub.add_parser("playbook", help="show a skill/playbook path and preview")
-    pb.add_argument("name")
+    pb.add_argument("name", help="skill name, or pack:name to pin one duplicate")
     pb.add_argument("--head", type=int, default=25)
     pb.add_argument("--rebuild", action="store_true")
+    _add_skills_dir(pb)
     pb.set_defaults(func=cmd_playbook)
 
     dr = sub.add_parser("doctor", help="registry stats, duplicates, missing template refs")
     dr.add_argument("--limit", type=int, default=15)
+    dr.add_argument("--json", action="store_true", help="machine-readable output")
+    _add_skills_dir(dr)
     dr.set_defaults(func=cmd_doctor)
+
+    pr = sub.add_parser("prune", help="list/remove byte-identical duplicate skill dirs")
+    pr.add_argument("--limit", type=int, default=15)
+    pr.add_argument("--json", action="store_true", help="machine-readable output")
+    pr.add_argument("--confirm", action="store_true",
+                    help="actually delete the duplicate dirs (default: dry run)")
+    _add_skills_dir(pr)
+    pr.set_defaults(func=cmd_prune)
+
+    us = sub.add_parser("usage", help="show which plan templates reference a skill")
+    us.add_argument("name")
+    us.add_argument("--json", action="store_true", help="machine-readable output")
+    us.add_argument("--rebuild", action="store_true")
+    _add_skills_dir(us)
+    us.set_defaults(func=cmd_usage)
+
+    bu = sub.add_parser("bundle", help="(re)build the core library bundle")
+    bu.add_argument("--dir", default="library",
+                    help="bundle output dir (default: library)")
+    bu.add_argument("--tarball", action="store_true",
+                    help="also pack bounty-stack-library.tar.gz")
+    bu.add_argument("--force", action="store_true",
+                    help="rebuild even if the target dir already exists")
+    bu.add_argument("--rebuild", action="store_true")
+    _add_skills_dir(bu)
+    bu.set_defaults(func=cmd_bundle)
 
     ini = sub.add_parser("init", help="create an engagement folder with STACK.md")
     ini.add_argument("name")
@@ -591,11 +992,24 @@ def main(argv=None) -> int:
     ini.add_argument("--target", default="")
     ini.add_argument("--signals", default="")
     ini.add_argument("--dir", default="")
+    ini.add_argument("--rebuild", action="store_true", help="rebuild the registry cache")
+    _add_skills_dir(ini)
     ini.set_defaults(func=cmd_init)
+
+    rf = sub.add_parser("refresh", help="re-render STACK.md in an existing engagement")
+    rf.add_argument("--dir", required=True, help="engagement folder")
+    rf.add_argument("--type", choices=sorted(set(TYPES) | set(TYPE_ALIASES)), default="",
+                    help="defaults to the type stored in .bounty-stack.json")
+    rf.add_argument("--target", default="")
+    rf.add_argument("--signals", default="")
+    rf.add_argument("--rebuild", action="store_true", help="rebuild the registry cache")
+    _add_skills_dir(rf)
+    rf.set_defaults(func=cmd_refresh)
 
     args = p.parse_args(argv)
     if hasattr(args, "type"):
         args.type = TYPE_ALIASES.get(args.type, args.type)
+    SKILLS = resolve_skills_dir(args)
     return args.func(args)
 
 

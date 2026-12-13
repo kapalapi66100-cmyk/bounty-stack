@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+bounty-stack-library.tar.gz
+pruned-backup-*.tar.gz
