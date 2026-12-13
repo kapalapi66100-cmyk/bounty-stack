@@ -33,7 +33,7 @@ import shutil
 import sys
 from pathlib import Path
 
-VERSION = "1.10.0"
+VERSION = "1.11.0"
 
 HOME = Path.home()
 DEFAULT_SKILLS = HOME / ".hermes" / "skills"
