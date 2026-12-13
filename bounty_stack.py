@@ -228,6 +228,9 @@ TYPES = {
                 ("deployed-defi-bounty-verification", "verify the finding against the LIVE deployment"),
                 ("security-finding-evidence-validation", "state delta proof"),
                 ("web3-triage-report", "Immunefi severity + report"),
+                ("bb-triage-gate", "evidence-first gate"),
+                ("bb-duplicate-check", "self duplicate-check before submit"),
+                ("fp-check", "false-positive check (Trail of Bits)"),
             ]),
             ("5. Report", [
                 ("immunefi-report-submission", "Immunefi format"),

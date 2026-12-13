@@ -87,7 +87,7 @@ class BountyStackTest(unittest.TestCase):
         r = self.cli("doctor", "--skills-dir", str(empty))
         self.assertEqual(r.returncode, 0)
         self.assertIn("0 skills, 0 playbooks", r.stdout)
-        self.assertIn("template refs missing: 144", r.stdout)
+        self.assertIn("template refs missing: 147", r.stdout)
 
     def test_plan_all_types_render(self):
         for t in ("web", "api", "web3", "llm", "mobile", "cloud"):
@@ -200,7 +200,7 @@ class BountyStackTest(unittest.TestCase):
         copies = d["duplicates"]["hunt-idor"]["copies"]
         self.assertTrue(all(isinstance(c, dict) and "desc" in c for c in copies))
         missing = d["template_refs_missing"]
-        self.assertTrue(0 < len(missing) < 144)
+        self.assertTrue(0 < len(missing) < 147)
         self.assertNotIn("web:bug-bounty", missing)  # installed in fake lib
         self.assertIn("web:jsmax", missing)  # not installed in fake lib
 
