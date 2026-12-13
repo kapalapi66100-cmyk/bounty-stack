@@ -7,7 +7,7 @@ an ordered phase plan (scope → recon → classify → hunt → validate → re
 for a target type. It does **not** attack anything — it only routes knowledge:
 what to load, in what order, and why.
 
-Version: **1.15.0**
+Version: **2.0.0**
 
 ## Install
 
@@ -58,6 +58,10 @@ bounty_stack.py --version
 
 # Render the ordered stack for a target type (mandatory first step of a hunt)
 bounty_stack.py plan --type web --signals idor,graphql,jwt --target acme.com
+# Deep plan: append scored recommendations from the whole 1229-skill library
+bounty_stack.py plan --type web3 --signals solana --deep --skills-dir library
+# Recommend skills for keywords
+bounty_stack.py recommend wordpress supabase --skills-dir library
 
 # Same, against a different skills library
 bounty_stack.py plan --type web --target acme.com --skills-dir ~/other-skills

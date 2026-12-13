@@ -1,7 +1,7 @@
 ---
 name: bounty-stack
 description: Use when planning a bug bounty hunt or skill stack.
-version: 1.15.0
+version: 2.0.0
 author: Hermes (built for Hivera)
 license: MIT
 metadata:
@@ -137,7 +137,7 @@ Types: `ai`, `api`, `cloud`, `contract`, `llm`, `mcp`, `mobile`, `sdk`, `smart-c
 
 ## Changelog
 
-### 1.15.0 (2026-12-07, perfected by Muse)
+### 2.0.0 (2026-12-07, perfected by Muse)
 - Prune completed on both libraries: the VPS library's 3 identical
   duplicate dirs (77 KB) were removed with `prune --confirm` after a
   backup, matching the local library's 59. Both libraries now have 0

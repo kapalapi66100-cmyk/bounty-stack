@@ -33,14 +33,16 @@ import shutil
 import sys
 from pathlib import Path
 
-VERSION = "1.15.0"
+VERSION = "2.0.0"
 
 HOME = Path.home()
 DEFAULT_SKILLS = HOME / ".hermes" / "skills"
 CACHE = HOME / ".hermes" / "cache" / "bounty-stack"
 
 PACK_PRIORITY = [
-    "claude-bughunter", "bug-bounty-hunter", "bug-bounty-agentic",
+    "cloudflare-security-audit", "claude-bughunter", "mdpsec-prompts",
+    "trailofbits", "pashov", "recon-skills", "claude-osint",
+    "bug-bounty-hunter", "bug-bounty-agentic",
     "bug-bounty-bountyforge", "web3-bb", "subhisec", "aboutsecurity",
     "reconskills", "claude-red", "agentic-hacking", "bug-bounty-triage",
     "security", "web3", "communitytools",
@@ -78,6 +80,11 @@ SIGNALS = {
     "takeover": "subdomain-takeover-verification",
     "rpc": "exposed-rpc-credential-impact",
     "dex": "perps-dex-api-bounty", "vault": "boring-vault-audit",
+    "solana": "solana-vulnerability-scanner", "solidity": "solidity-auditor",
+    "wordpress": "hunt-wordpress", "supabase": "hunt-supabase",
+    "firebase": "hunt-firebase", "osint": "org-attack-surface",
+    "takeover2": "subdomain-takeover-hunt", "secrets": "github-secret-hunting",
+    "audit": "security-audit", "duplicate": "bb-duplicate-check",
 }
 
 TYPES = {
@@ -98,6 +105,9 @@ TYPES = {
                 ("content-discovery", "directory/file/param fuzzing"),
                 ("fingerprinting", "framework + version -> known CVE surface"),
                 ("visual-recon", "screenshot triage of live hosts"),
+                ("org-attack-surface", "OSINT attack-surface mapping"),
+                ("github-secret-hunting", "leaked secrets in public repos"),
+                ("subdomain-takeover-hunt", "dangling DNS takeover hunt"),
             ]),
             ("2. Classify", [
                 ("hunt-dispatch", "fingerprint -> pick the right bug classes"),
@@ -117,6 +127,9 @@ TYPES = {
             ("4. Validate", [
                 ("security-finding-evidence-validation", "prove a state delta, not a payload reflection"),
                 ("triage-validation", "7-question gate before writing"),
+                ("bb-triage-gate", "evidence-first gate: proven, in scope, not duplicate"),
+                ("bb-duplicate-check", "self duplicate-check before submit"),
+                ("fp-check", "false-positive check (Trail of Bits)"),
                 ("evidence-hygiene", "redact third-party data, keep decisive proof"),
             ]),
             ("5. Report", [
@@ -161,6 +174,8 @@ TYPES = {
                 ("sdk-api-response-trust-audit", "does the client trust unverified server JSON?"),
                 ("security-finding-evidence-validation", "state delta proof"),
                 ("triage-validation", "pre-report gate"),
+                ("bb-triage-gate", "evidence-first gate"),
+                ("bb-duplicate-check", "self duplicate-check before submit"),
             ]),
             ("5. Report", [
                 ("report-writing", "impact-first"),
@@ -187,6 +202,11 @@ TYPES = {
             ("2. Audit", [
                 ("immunefi-sc-bounty", "Immunefi SC bounty workflow: scope -> audit -> report"),
                 ("solidity-security-audit", "line-by-line + ToB checklist"),
+                ("solidity-auditor", "Pashov multi-pass Solidity audit"),
+                ("x-ray", "Pashov pre-audit x-ray"),
+                ("solana-vulnerability-scanner", "Trail of Bits Solana scanner"),
+                ("token-integration-analyzer", "token integration pitfalls"),
+                ("audit-context-building", "understand invariants before hunting"),
                 ("smart-contract-audit-foundry", "Foundry PoC workflow"),
                 ("omega-audit-workflow", "scoping -> invariant -> report"),
                 ("auditing-foundry-smart-contract-security", "pre-deploy audit pass"),
@@ -239,6 +259,8 @@ TYPES = {
             ("3. Validate", [
                 ("evidence-hygiene", "reproducible transcript, no third-party data"),
                 ("triage-validation", "pre-report gate"),
+                ("bb-triage-gate", "evidence-first gate"),
+                ("bb-duplicate-check", "self duplicate-check before submit"),
             ]),
             ("4. Report", [
                 ("report-writing", "impact-first"),
@@ -267,6 +289,8 @@ TYPES = {
             ("3. Validate", [
                 ("evidence-hygiene", "device/account proof"),
                 ("triage-validation", "pre-report gate"),
+                ("bb-triage-gate", "evidence-first gate"),
+                ("bb-duplicate-check", "self duplicate-check before submit"),
             ]),
             ("4. Report", [("report-writing", "impact-first")]),
         ],
@@ -294,6 +318,8 @@ TYPES = {
             ("3. Validate", [
                 ("security-finding-evidence-validation", "state delta proof"),
                 ("triage-validation", "pre-report gate"),
+                ("bb-triage-gate", "evidence-first gate"),
+                ("bb-duplicate-check", "self duplicate-check before submit"),
             ]),
             ("4. Report", [("report-writing", "impact-first")]),
         ],
@@ -311,6 +337,8 @@ RULES = """\
 - Hunt phase is a menu, not a checklist: follow the signal, drop dead ends fast.
 - A finding is not a finding until a state delta is reproduced twice.
 - Report only what the PoC proves; severity follows impact, not payload.
+- Duplicate-check and triage-gate run before every submit, no exceptions.
+- Proven means reproduced with a negative control, not just observed once.
 """
 
 # The skills library. Resolved once per run: --skills-dir (before or after
@@ -519,7 +547,13 @@ def plan_data(args) -> dict:
             picked.extend(extra)
         phases.append({"title": title, "items": picked})
     coverage = {"resolved": resolved, "total": total, "missing": sorted(set(missing))}
+    recs = []
+    if getattr(args, "deep", False):
+        used = {i["name"] for ph in phases for i in ph["items"]}
+        q = TYPE_KEYWORDS.get(args.type, "") + " " + (args.signals or "").replace(",", " ")
+        recs = recommend(reg, q, used, getattr(args, "deep_limit", 12))
     return {"version": VERSION, "type": args.type, "label": t["label"],
+            "recommendations": recs,
             "target": args.target or "(unnamed)",
             "signals": args.signals or "", "phases": phases, "rules": RULES,
             "coverage": coverage, "skills_dir": str(SKILLS)}
@@ -541,6 +575,11 @@ def render_plan(d: dict) -> str:
                 out.append(f"{i}. skill_view(name='{it['name']}') — {it['why']}")
             else:
                 out.append(f"{i}. read {it['path']} — {it['why']}")
+        out.append("")
+    if d.get("recommendations"):
+        out.append("## Also relevant in this library (deep)")
+        for r in d["recommendations"]:
+            out.append(f"- skill_view(name='{r['name']}') [{r['pack']}] — {r['desc']}")
         out.append("")
     cov = d["coverage"]
     if cov["missing"]:
@@ -566,6 +605,47 @@ def cmd_plan(args) -> int:
         print(render_plan(d))
     return 0
 
+
+TYPE_KEYWORDS = {
+    "web": "web application xss idor ssrf authentication session",
+    "api": "api graphql jwt oauth authorization rate limit",
+    "web3": "solidity smart contract defi token solana audit",
+    "llm": "llm prompt injection agent mcp ai security",
+    "mobile": "android ios mobile apk",
+    "cloud": "cloud aws kubernetes iam container",
+}
+
+def recommend(reg, query, exclude, limit=10):
+    hits = []
+    for e in reg:
+        if e["name"] in exclude:
+            continue
+        toks = [tok for tok in re.split(r"[\s,]+", query.lower()) if tok]
+        name_hits = sum(1 for tok in toks if tok in e["name"].lower())
+        desc_hits = sum(1 for tok in toks if tok in e["desc"].lower())
+        if name_hits == 0 and desc_hits < 2:
+            continue
+        s = name_hits * 40 + desc_hits * 10
+        if s > 0:
+            hits.append((s, e))
+    hits.sort(key=lambda x: (-x[0], rank_key(x[1])))
+    seen, out = set(), []
+    for s, e in hits:
+        if e["name"] in seen:
+            continue
+        seen.add(e["name"])
+        out.append({"name": e["name"], "pack": e["pack"], "score": s,
+                    "desc": e["desc"][:120], "path": e["path"]})
+        if len(out) >= limit:
+            break
+    return out
+
+def cmd_recommend(args) -> int:
+    reg = load_registry(SKILLS, rebuild=args.rebuild)
+    q = " ".join(args.query)
+    for r in recommend(reg, q, set(), args.limit):
+        print(f"{r['score']:4d}  {r['name']:<36} [{r['pack']}] {r['desc'][:80]}")
+    return 0
 
 def cmd_search(args) -> int:
     reg = load_registry(SKILLS, rebuild=args.rebuild)
@@ -910,6 +990,11 @@ def cmd_refresh(args) -> int:
                     "signals": signals or "", "version": VERSION}, indent=2),
         encoding="utf-8")
     print(f"refreshed: {root / 'STACK.md'}")
+    if d.get("recommendations"):
+        out.append("## Also relevant in this library (deep)")
+        for r in d["recommendations"]:
+            out.append(f"- skill_view(name='{r['name']}') [{r['pack']}] — {r['desc']}")
+        out.append("")
     cov = d["coverage"]
     print(f"coverage: {cov['resolved']}/{cov['total']} template refs resolved")
     return 0
@@ -933,9 +1018,19 @@ def main(argv=None) -> int:
     pl.add_argument("--target", default="")
     pl.add_argument("--signals", default="", help="comma list, e.g. idor,graphql,jwt")
     pl.add_argument("--json", action="store_true")
+    pl.add_argument("--deep", action="store_true",
+                    help="append scored recommendations from the whole library")
+    pl.add_argument("--deep-limit", type=int, default=12)
     pl.add_argument("--rebuild", action="store_true", help="rebuild the registry cache")
     _add_skills_dir(pl)
     pl.set_defaults(func=cmd_plan)
+
+    rc = sub.add_parser("recommend", help="scored skill recommendations for keywords")
+    rc.add_argument("query", nargs="+")
+    rc.add_argument("--limit", type=int, default=10)
+    rc.add_argument("--rebuild", action="store_true")
+    _add_skills_dir(rc)
+    rc.set_defaults(func=cmd_recommend)
 
     se = sub.add_parser("search", help="search skill/playbook names and descriptions")
     se.add_argument("query", nargs="+")
