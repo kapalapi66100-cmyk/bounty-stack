@@ -1,7 +1,7 @@
 ---
 name: bounty-stack
 description: Use when planning a bug bounty hunt or skill stack.
-version: 1.14.0
+version: 1.15.0
 author: Hermes (built for Hivera)
 license: MIT
 metadata:
@@ -26,7 +26,7 @@ what to load, in what order, and why.
 Tool: `~/.hermes/tools/bounty-stack/bounty_stack.py`
 
 Library: the tool is a **router** — it only points at skills. The plans
-reference 335 skills (89 core referenced across 125 template slots, plus 58 merged from Claude-BugHunter, 13 workflow skills from mdpsec/bug-bounty-hunting-prompts, 62 recon skills from uphiago/recon-skills, 8 OSINT skills from elementalsouls/Claude-OSINT, Cloudflare security-audit, 98 Trail of Bits skills, 5 Pashov Solidity skills), so the tool is only useful
+reference 1229 skills (89 core referenced across 125 template slots, plus 58 merged from Claude-BugHunter, 13 workflow skills from mdpsec/bug-bounty-hunting-prompts, 62 recon skills from uphiago/recon-skills, 8 OSINT skills from elementalsouls/Claude-OSINT, Cloudflare security-audit, 98 Trail of Bits skills, 5 Pashov Solidity skills, 816 Anthropic cybersecurity skills, 78 Claude-Red offensive skills), so the tool is only useful
 with a skills library installed. Default library is `~/.hermes/skills`;
 point at another one with `--skills-dir` (before or after the subcommand)
 or the `BOUNTY_STACK_SKILLS_DIR` environment variable. Each library gets
@@ -35,7 +35,7 @@ library changes. Run `doctor` to see coverage: an empty library resolves
 0/125 refs and every plan phase comes out empty.
 
 **Core library bundle:** `library/` (in this repo) holds exactly the 89
-core skills the plans reference plus 58 merged Claude-BugHunter skills (23 packs)
+core skills the plans reference plus 58 merged Claude-BugHunter skills (25 packs)
 with the same pack layout. It resolves 125/125 refs on its own — point
 `--skills-dir` at it to run bounty-stack standalone, or extract
 `bounty-stack-library.tar.gz` (15M) anywhere and use that path. This is the
@@ -137,7 +137,7 @@ Types: `ai`, `api`, `cloud`, `contract`, `llm`, `mcp`, `mobile`, `sdk`, `smart-c
 
 ## Changelog
 
-### 1.14.0 (2026-12-07, perfected by Muse)
+### 1.15.0 (2026-12-07, perfected by Muse)
 - Prune completed on both libraries: the VPS library's 3 identical
   duplicate dirs (77 KB) were removed with `prune --confirm` after a
   backup, matching the local library's 59. Both libraries now have 0

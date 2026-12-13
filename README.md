@@ -7,7 +7,7 @@ an ordered phase plan (scope → recon → classify → hunt → validate → re
 for a target type. It does **not** attack anything — it only routes knowledge:
 what to load, in what order, and why.
 
-Version: **1.14.0**
+Version: **1.15.0**
 
 ## Install
 
@@ -27,7 +27,7 @@ python3 bounty_stack.py doctor --skills-dir library
 ## The library matters
 
 `bounty-stack` is a **router**, not the knowledge itself. The plans reference
-335 skills (89 core referenced across 125 template slots, plus 58 merged from Claude-BugHunter, 13 workflow skills from mdpsec/bug-bounty-hunting-prompts, 62 recon skills from uphiago/recon-skills, 8 OSINT skills from elementalsouls/Claude-OSINT, Cloudflare security-audit, 98 Trail of Bits skills, 5 Pashov Solidity skills), so the tool is only useful with a skills
+1229 skills (89 core referenced across 125 template slots, plus 58 merged from Claude-BugHunter, 13 workflow skills from mdpsec/bug-bounty-hunting-prompts, 62 recon skills from uphiago/recon-skills, 8 OSINT skills from elementalsouls/Claude-OSINT, Cloudflare security-audit, 98 Trail of Bits skills, 5 Pashov Solidity skills, 816 Anthropic cybersecurity skills, 78 Claude-Red offensive skills), so the tool is only useful with a skills
 library installed. The default library is `~/.hermes/skills`. Point at
 another one with `--skills-dir` (before or after the subcommand) or the
 `BOUNTY_STACK_SKILLS_DIR` environment variable. Each library gets its own
@@ -39,7 +39,7 @@ library first, the tool alone is not enough.
 
 ## Core library bundle (standalone)
 
-`library/` holds the 89 core skills the plans reference plus 58 skills merged from [Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter) (MIT) under `library/claude-bughunter/` (23 packs,
+`library/` holds the 89 core skills the plans reference plus 58 skills merged from [Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter) (MIT) under `library/claude-bughunter/` (25 packs,
 same pack layout as the full library). It resolves 125/125 refs on its own.
 `bounty-stack-library.tar.gz` (15M) is the same bundle, packed for sharing.
 
