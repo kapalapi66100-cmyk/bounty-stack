@@ -26,20 +26,22 @@ what to load, in what order, and why.
 Tool: `~/.hermes/tools/bounty-stack/bounty_stack.py`
 
 Library: the tool is a **router** — it only points at skills. The plans
-reference 1229 skills (89 core referenced across 125 template slots, plus 58 merged from Claude-BugHunter, 13 workflow skills from mdpsec/bug-bounty-hunting-prompts, 62 recon skills from uphiago/recon-skills, 8 OSINT skills from elementalsouls/Claude-OSINT, Cloudflare security-audit, 98 Trail of Bits skills, 5 Pashov Solidity skills, 816 Anthropic cybersecurity skills, 78 Claude-Red offensive skills), so the tool is only useful
+reference 1229 skills (100 core skills referenced across 147 template slots, plus 58 merged from Claude-BugHunter, 13 workflow skills from mdpsec/bug-bounty-hunting-prompts, 62 recon skills from uphiago/recon-skills, 8 OSINT skills from elementalsouls/Claude-OSINT, Cloudflare security-audit, 98 Trail of Bits skills, 5 Pashov Solidity skills, 816 Anthropic cybersecurity skills, 78 Claude-Red offensive skills), so the tool is only useful
 with a skills library installed. Default library is `~/.hermes/skills`;
 point at another one with `--skills-dir` (before or after the subcommand)
 or the `BOUNTY_STACK_SKILLS_DIR` environment variable. Each library gets
 its own registry cache, and the cache rebuilds automatically when the
 library changes. Run `doctor` to see coverage: an empty library resolves
-0/125 refs and every plan phase comes out empty.
+0/147 refs and every plan phase comes out empty.
 
-**Core library bundle:** `library/` (in this repo) holds exactly the 89
-core skills the plans reference plus 58 merged Claude-BugHunter skills (25 packs)
-with the same pack layout. It resolves 125/125 refs on its own — point
-`--skills-dir` at it to run bounty-stack standalone, or extract
-`bounty-stack-library.tar.gz` (15M) anywhere and use that path. This is the
-shareable form of the tool: the tool + this bundle, nothing else needed.
+**Core library bundle:** `library/` (in this repo) is the full skills
+library: 1229 skills across 25 packs. It resolves 147/147 refs on its own —
+point `--skills-dir` at it to run bounty-stack standalone. Installing means
+copying `library/` too (e.g. to `~/.hermes/skills/bounty-stack/library`),
+not just the tool and this file, or the router finds an empty library.
+A smaller core bundle (just the skills the plan templates reference, 100 at
+v2.0.0) can be generated for sharing with `bundle --tarball`; it is a
+generated artifact, not shipped in the repo, and is not the full library.
 
 ## Commands
 

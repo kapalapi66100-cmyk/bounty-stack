@@ -19,35 +19,40 @@ cd bounty-stack
 mkdir -p ~/.hermes/tools/bounty-stack ~/.hermes/skills/bounty-stack
 cp bounty_stack.py ~/.hermes/tools/bounty-stack/
 cp SKILL.md ~/.hermes/skills/bounty-stack/
+cp -r library ~/.hermes/skills/bounty-stack/library
 chmod +x ~/.hermes/tools/bounty-stack/bounty_stack.py
-# Verify the bundled library resolves every plan reference:
-python3 bounty_stack.py doctor --skills-dir library
+# Verify the installed library resolves every plan reference:
+python3 bounty_stack.py doctor --skills-dir ~/.hermes/skills/bounty-stack/library
+# Or skip installing and run straight from the clone:
+python3 bounty_stack.py plan --type web --target acme.com --skills-dir library
 ```
 
 ## The library matters
 
 `bounty-stack` is a **router**, not the knowledge itself. The plans reference
-1229 skills (89 core referenced across 125 template slots, plus 58 merged from Claude-BugHunter, 13 workflow skills from mdpsec/bug-bounty-hunting-prompts, 62 recon skills from uphiago/recon-skills, 8 OSINT skills from elementalsouls/Claude-OSINT, Cloudflare security-audit, 98 Trail of Bits skills, 5 Pashov Solidity skills, 816 Anthropic cybersecurity skills, 78 Claude-Red offensive skills), so the tool is only useful with a skills
+1229 skills (100 core skills referenced across 147 template slots, plus 58 merged from Claude-BugHunter, 13 workflow skills from mdpsec/bug-bounty-hunting-prompts, 62 recon skills from uphiago/recon-skills, 8 OSINT skills from elementalsouls/Claude-OSINT, Cloudflare security-audit, 98 Trail of Bits skills, 5 Pashov Solidity skills, 816 Anthropic cybersecurity skills, 78 Claude-Red offensive skills), so the tool is only useful with a skills
 library installed. The default library is `~/.hermes/skills`. Point at
 another one with `--skills-dir` (before or after the subcommand) or the
 `BOUNTY_STACK_SKILLS_DIR` environment variable. Each library gets its own
 registry cache, and the cache rebuilds automatically when the library changes.
 
-Run `doctor` to see coverage. An empty library resolves 0/125 refs and every
+Run `doctor` to see coverage. An empty library resolves 0/147 refs and every
 plan phase comes out empty — if that is what you see, install the skills
 library first, the tool alone is not enough.
 
 ## Core library bundle (standalone)
 
-`library/` holds the 89 core skills the plans reference plus 58 skills merged from [Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter) (MIT) under `library/claude-bughunter/` (25 packs,
-same pack layout as the full library). It resolves 125/125 refs on its own.
-`bounty-stack-library.tar.gz` (15M) is the same bundle, packed for sharing.
+`library/` is the full skills library: 1229 skills across 25 packs. It
+resolves every template ref on its own — that is the library to install.
+
+A smaller core bundle (just the skills the plan templates reference, 100 at
+v2.0.0) can be generated for sharing. It is a generated artifact and is not
+shipped in this repo, so generate it fresh from the full library instead of
+downloading an old tarball:
 
 ```bash
-# Use the bundle as your library — no other skills needed
-tar -xzf bounty-stack-library.tar.gz
-bounty_stack.py doctor --skills-dir library
-bounty_stack.py plan --type web --target acme.com --skills-dir library
+python3 bounty_stack.py bundle --skills-dir library --dir core-bundle --tarball
+python3 bounty_stack.py doctor --skills-dir core-bundle
 ```
 
 ## Usage
