@@ -84,9 +84,11 @@ python3 $S refresh --dir ~/bounty/acme --type api --target acme.com
 
 # 7) prune byte-identical duplicate skill dirs (dry run by default;
 #    --confirm actually deletes; only dirs fully identical to the kept
-#    copy are candidates, differing dirs are skipped)
+#    copy are candidates, differing dirs are skipped; --subset also
+#    prunes byte-identical subset copies of a superset kept copy)
 python3 $S prune
 python3 $S prune --confirm
+python3 $S prune --subset --confirm
 
 # 8) where is a skill referenced? (which plan templates, installed?)
 python3 $S usage hunt-idor

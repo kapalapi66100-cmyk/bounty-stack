@@ -86,9 +86,12 @@ bounty_stack.py doctor
 bounty_stack.py doctor --json
 
 # Prune byte-identical duplicate skill dirs (dry run by default;
-# --confirm actually deletes; differing dirs are skipped)
+# --confirm actually deletes; differing dirs are skipped;
+# --subset also prunes copies that are a byte-identical subset of the
+# kept copy, e.g. the kept copy additionally carries LICENSE/scripts)
 bounty_stack.py prune
 bounty_stack.py prune --confirm
+bounty_stack.py prune --subset --confirm
 
 # Where is a skill referenced? (which plan templates, installed?)
 bounty_stack.py usage hunt-idor

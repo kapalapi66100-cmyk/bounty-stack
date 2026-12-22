@@ -272,6 +272,21 @@ class BountyStackTest(unittest.TestCase):
         self.assertEqual(len(d["candidates"]), 1)
         self.assertFalse(d["confirm"])
 
+    def test_prune_json_confirm_actually_removes(self):
+        # Regression: --json used to return before the deletion step, so
+        # prune --json --confirm silently removed nothing.
+        write_skill(self.lib, "pack-c/same-skill", "same-skill", "same")
+        write_skill(self.lib, "pack-d/same-skill", "same-skill", "same")
+        r = self.cli("prune", "--json", "--confirm",
+                     "--skills-dir", str(self.lib))
+        self.assertEqual(r.returncode, 0)
+        d = json.loads(r.stdout)
+        self.assertTrue(d["confirm"])
+        self.assertEqual(d["removed"], 1)
+        remaining = [p for p in self.lib.rglob("SKILL.md")
+                     if "same-skill" in str(p)]
+        self.assertEqual(len(remaining), 1)
+
     def test_prune_confirm_removes_one_copy(self):
         write_skill(self.lib, "pack-c/same-skill", "same-skill", "same")
         write_skill(self.lib, "pack-d/same-skill", "same-skill", "same")
@@ -291,6 +306,22 @@ class BountyStackTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0)
         self.assertIn("prunable identical duplicates: 0", r.stdout)
         self.assertIn("skipped", r.stdout)
+
+    def test_prune_subset_opt_in(self):
+        # Kept copy (shorter path) is a superset: same SKILL.md plus a
+        # LICENSE. Default prune skips it; --subset prunes the subset copy.
+        write_skill(self.lib, "pack-c/same-skill", "same-skill", "same")
+        (self.lib / "pack-c/same-skill/LICENSE").write_text(
+            "Apache-2.0", encoding="utf-8")
+        write_skill(self.lib, "pack-longer/same-skill", "same-skill", "same")
+        r = self.cli("prune", "--skills-dir", str(self.lib))
+        self.assertIn("prunable identical duplicates: 0", r.stdout)
+        r = self.cli("prune", "--subset", "--confirm",
+                     "--skills-dir", str(self.lib))
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("Removed 1 duplicate dirs.", r.stdout)
+        self.assertTrue((self.lib / "pack-c/same-skill/LICENSE").exists())
+        self.assertFalse((self.lib / "pack-longer/same-skill").exists())
 
     def test_doctor_identical_duplicates(self):
         # Two copies with byte-identical content are flagged identical.

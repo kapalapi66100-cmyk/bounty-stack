@@ -914,13 +914,29 @@ def cmd_prune(args) -> int:
             if x["path"] == kept["path"]:
                 continue
             d = Path(x["path"]).parent
-            if dir_fingerprint(d) == kept_fp:
+            fp = dir_fingerprint(d)
+            # With --subset, a copy whose every file exists byte-identical
+            # in the kept copy is also prunable: the kept copy is a strict
+            # superset (e.g. it also carries LICENSE/scripts), so removing
+            # the subset loses no content.
+            if fp == kept_fp or (getattr(args, "subset", False)
+                                 and fp
+                                 and all(kept_fp.get(k) == v
+                                         for k, v in fp.items())):
                 size = sum(p.stat().st_size for p in d.rglob("*")
                            if p.is_file())
                 candidates.append((name, d, size))
             else:
                 skipped.append((name, d, "dir contents differ from kept copy"))
     if args.json:
+        removed = 0
+        if args.confirm:
+            for n, d, s in candidates:
+                try:
+                    shutil.rmtree(d)
+                    removed += 1
+                except OSError:
+                    pass
         print(json.dumps({
             "library": str(SKILLS),
             "candidates": [{"name": n, "path": str(d), "bytes": s}
@@ -929,6 +945,7 @@ def cmd_prune(args) -> int:
             "skipped": [{"name": n, "path": str(d), "reason": r}
                         for n, d, r in skipped],
             "confirm": bool(args.confirm),
+            "removed": removed,
         }, indent=2))
         return 0
     total = sum(s for _, _, s in candidates)
@@ -1262,6 +1279,9 @@ def main(argv=None) -> int:
     pr.add_argument("--json", action="store_true", help="machine-readable output")
     pr.add_argument("--confirm", action="store_true",
                     help="actually delete the duplicate dirs (default: dry run)")
+    pr.add_argument("--subset", action="store_true",
+                    help="also prune copies that are a byte-identical subset "
+                         "of the kept copy (kept copy has extra files)")
     _add_skills_dir(pr)
     pr.set_defaults(func=cmd_prune)
 
