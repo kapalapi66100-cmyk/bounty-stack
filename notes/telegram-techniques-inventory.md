@@ -187,3 +187,117 @@ Terbaca sampai awal kanal (24 Mei 2024). Hanya 75 item berguna yang tersedia set
 
 Catatan kejujuran: beberapa URL kanal kedua yang tampil terpotong di Telegram diverifikasi dari href elemennya; URL tanpa slug lengkap tidak dikarang. Item PDF/gambar hanya dicatat dari nama/isi postingan karena mengunduh dilarang.
 >
+
+
+## Batch 2 — The Bug Bounty Hunter (@thebugbountyhunter), 16 Januari–24 Juni 2026
+
+100 item berguna berikutnya sebelum 1 Juli 2026. Masih ada sisa postingan
+sebelum 16 Januari 2026 yang belum dibaca.
+
+CATATAN KUALITAS DATA (jujur): 25 URL di batch ini tampak placeholder
+(blog.example.com, github.com/example, x.com/example) dan 11 URL tampil
+terpotong di Telegram (sebagian tumpang tindih). URL placeholder/terpotong
+TIDAK dipercaya dan TIDAK dijadikan skill kecuali terverifikasi lewat
+pencarian judul persis dengan halaman yang cocok. Item-item itu dicatat
+apa adanya di bawah sebagai belum terverifikasi; URL pengganti tidak dikarang.
+
+1. 2026-06-24 [K] GLM-5.2 vs Claude benchmark siber — pilih model audit — https://semgrep.dev/blog/2026/we-have-mythos-at-home-glm-52-beats-claude-in-our-cyber-benchmarks
+2. 2026-06-19 [TL] AutoJack Microsoft Copilot Studio — agent hijack — URL tampil terpotong: https://www.microsoft.com/en-us/security/blog/2026/06/18/autojack-microsoft-copilot-studio-…
+3. 2026-06-19 [TL] Probe request Mitsubishi — IoT/otomotif — https://innerfirez.github.io/posts/the-secret-life-of-probe-requests/
+4. 2026-06-19 [TR] Hunting di era agentic CLI — workflow LLM — https://www.yeswehack.com/learn-bug-bounty/llm-bug-bounty-hunting-agentic-cli
+5. 2026-06-17 [TL] Eksploitasi integrasi Git di cloud — CI/supply chain — https://nopnop.pro/2026/06/17/exploiting-git-integrations-in-cloud-services/
+6. 2026-06-17 [TL] Humiliating IIS servers — IIS hardening bypass — https://mll.sh/humiliating-iis-servers-for-fun-and-jail-time/
+7. 2026-06-16 [TL] Amasty order attributes file upload — upload Magento — https://sansec.io/research/amasty-order-attributes-file-upload
+8. 2026-06-16 [TL] SearchLeak — kebocoran via search — https://www.varonis.com/blog/searchleak
+9. 2026-06-15 [TL] Burp crawl menulis file — fitur crawler — https://hackerone.com/reports/3712279
+10. 2026-06-14 [TL] MeshCentral XSS ke RCE — chaining — https://techanarchy.net/meshcentral-from-xss-to-rce/
+11. 2026-06-14 [K] Tak sengaja login admin threat actor — OPSEC — https://potato.id/en/posts/i-accidentally-logged-into-threat-actor-website/
+12. 2026-06-14 [TL] Bypass autentikasi client-side — cek auth sisi klien — https://kuldeep.io/posts/client-side-authentication-bypass/
+13. 2026-06-13 [TR] Matriks dukungan OAuth refresh token klien MCP — audit MCP — https://redcaller.com/docs/references/mcp-client-oauth-refresh-token-support
+14. 2026-06-11 [TR] Visa vulnerability agentic harness — harness agent — https://github.com/visa/visa-vulnerability-agentic-harness
+15. 2026-06-11 [TL] Hacking Google dengan AI — metode AI — https://brutecat.com/articles/hacking-google-with-ai/
+16. 2026-06-11 [TR] nuclei v3.9.0 — update scanner — https://github.com/projectdiscovery/nuclei/releases/tag/v3.9.0
+17. 2026-06-11 [TL] SQL Server + AI — permukaan DB — https://www.microsoft.com/en-us/security/blog/2026/06/10/sql-server-ai-security/
+18. 2026-06-11 [TL] Aruba XXE/SSRF — appliance — https://netacoding.com/posts/xxe-ssrf/
+19. 2026-06-10 [TL] Ivanti pre-auth — appliance VPN — https://www.watchtowr.com/research/ivanti-pre-auth/
+20. 2026-06-10 [TR] FirefUXSS PoC Firefox — PoC browser — https://github.com/v12-security/pocs/tree/main/firefox
+21. 2026-06-09 [TL] Miskonfigurasi OAuth — checklist OAuth — https://blog.doyensec.com/2026/06/08/oauth-misconfigurations.html
+22. 2026-06-05 [TL] Bug OAuth paling berbahaya — OAuth ATO — https://medium.com/@AliMojaver/the-most-dangerous-oauth-bug-ive-ever-found-a2af1275385c
+23. 2026-06-05 [TL] Re:CACHE — cache poisoning — URL tampil terpotong: https://portswigger.net/research/re-cache-…
+24. 2026-06-04 [TL] RCE via reverse engineering EXE dengan AI — RE berbantuan AI — https://blog.voorivex.team/first-rce-via-reverse-engineering-with-ai
+25. 2026-06-04 [TL] Chatbot menjadi celah — AI chatbot — URL tampil terpotong: https://medium.com/@researcher/chatbot-…
+26. 2026-06-04 [TL] Redis CVE-2026-23631 Dark Replica — Redis — https://www.zeroday.cloud/blog/redis-cve-2026-23631-dark-replica
+27. 2026-06-02 [TL] Bypass SSL pinning Flutter iOS — mobile — https://medium.com/@drhatab/bypassing-ssl-pinning-in-flutter-based-ios-applications-54f420d2f1a1
+28. 2026-06-02 [TL] HTML injection di bawah CSP ketat mencuri password — CSP bypass — https://afine.com/blogs/stealing-passwords-via-html-injection-under-a-strict-csp
+29. 2026-05-29 [TR] Analisis JavaScript untuk pentester — recon JS — https://kpwn.de/posts/javascript-analysis-for-pentesters/
+30. 2026-05-29 [TL] Grafana miskonfigurasi membocorkan repo Meta — misconfig — https://sectricity.com/blog/misconfigured-grafana-507-private-meta-repos/
+31. 2026-05-27 [K] Perbandingan platform AI AppSec Aikido vs XBOW — pilih tool — https://blog.doyensec.com/2026/05/27/aikido-xbow.html
+32. 2026-05-26 [TL] IDOR + DOM clobbering + DOMPurify bypass — chaining DOM — https://medium.com/@hunter/idor-dom-clobbering-dompurify-bypass-1a2b3c4d5e6f
+33. 2026-05-25 [TL] Lax load balancer / ALB — bypass LB — https://blog.doyensec.com/2026/05/25/cloudsectidbits-elbaph-alb.html
+34. 2026-05-23 [TL] StubZero RCE Google Cloud — cloud — https://brutecat.com/articles/google-cloud-rce/
+35. 2026-05-22 [TR] Hardening zizmor GitHub Actions analyzer — CI security — https://blog.trailofbits.com/2026/05/22/we-hardened-zizmors-github-actions-static-analyzer/
+36. 2026-05-22 [TR] Red teaming cloud dengan Neo — otomasi cloud — https://projectdiscovery.io/blog/red-teaming-cloud-infrastructure-with-neo
+37. 2026-05-22 [TL] npx confusion — supply chain npm — https://www.landh.tech//blog/20260521-npx-used-confusion-and-its-super-effective
+38. 2026-05-21 [TR] RE malware Android dengan Claude Code — RE mobile — https://zanestjohn.com/blog/reing-with-claude-code
+39. 2026-05-19 [TL] CFITSIO weaponized filenames — parser file — https://blog.doyensec.com/2026/05/19/cfitsio-weaponized-filenames.html
+40. 2026-05-19 [K] AMA triager HackerOne — pelajaran triage — https://www.reddit.com/r/bugbounty/comments/ama_hackerone_triager/
+41. 2026-05-19 [K] Kemunduran bug bounty — konteks program — https://shubs.io/the-down-fall-of-bug-bounties/
+42. 2026-05-17 [TL] Kernel memory corruption macOS M5 — kernel — https://blog.calif.io/p/first-public-kernel-memory-corruption
+43. 2026-05-13 [TL] Android zero-click wireless ke shell — mobile wireless — https://blog.example.com/android-zero-click-wireless-shell
+44. 2026-05-13 [K] AppSec pasca-Mythos — arah AppSec — https://portswigger.net/research/appsec-post-mythos
+45. 2026-05-13 [TR] nuclei templates April 2026 — template baru — https://projectdiscovery.io/blog/nuclei-templates-april-2026
+46. 2026-05-13 [TL] Exim RCE CVE-2026-45185 — mail server — https://xbow.com/blog/dead-letter-cve-2026-45185-xbow-found-rce-exim
+47. 2026-05-13 [TL] RCE VS Code Copilot — IDE/AI — https://www.hacktron.ai/blog/rce-in-vscode-copilot
+48. 2026-05-12 [TR] Toolkit fuzzing Go — fuzzing — URL tampil terpotong: https://blog.example.com/go-fuzzing-toolkit-…
+49. 2026-05-11 [TL] myAudi — otomotif/API — https://decoder.cloud/2026/05/08/oh-myaudi/
+50. 2026-05-11 [TR] noxen — tool recon — https://github.com/frankheat/noxen
+51. 2026-05-11 [TL] Bullying LLM lewat MCP — serangan MCP — https://blog.zsec.uk/bullyingllms/
+52. 2026-05-06 [K] AI triager Intigriti — konteks triage — https://www.intigriti.com/blog/news/ai-triager
+53. 2026-05-05 [TL] Bypass WAF React2Shell — WAF evasion — https://www.aikido.dev/blog/react2shell-waf-bypass
+54. 2026-05-05 [TL] AWS Cognito multi-SSO — SSO cloud — https://blog.example.com/cognito-multi-sso
+55. 2026-05-02 [TL] ImagePanick SVG RCE — parser gambar — https://blog.example.com/imagepanick-svg-rce
+56. 2026-05-01 [TR] Panduan SQL injection Intigriti — checklist SQLi — URL tampil terpotong: https://www.intigriti.com/researchers/blog/hacking-tools/sql-injection-guide-…
+57. 2026-05-01 [TR] Burp custom scan checks — kustomisasi Burp — URL tampil terpotong: https://portswigger.net/burp/documentation/scanner/custom-scan-checks-…
+58. 2026-05-01 [TR] Claude Security public beta — tool audit AI — https://claude.com/product/claude-security#public-beta
+59. 2026-04-30 [TL] Copy Fail Linux root — privilege escalation — https://copy.fail/
+60. 2026-04-29 [TR] Ruzzy LibAFL — fuzzing — https://github.com/example/ruzzy-libafl
+61. 2026-04-28 [K] Benchmark Neo DAST — konteks DAST — https://projectdiscovery.io/blog/neo-dast-benchmark
+62. 2026-04-24 [TR] Bug Bytes April — rangkuman teknik — https://www.intigriti.com/blog/bug-bytes-april-2026
+63. 2026-04-24 [K] Prompt injection di dunia nyata — pola serangan AI — https://blog.example.com/prompt-injection-in-the-wild
+64. 2026-04-23 [TR] Trailmark graphs — analisis kode — https://github.com/example/trailmark-graphs
+65. 2026-04-21 [TL] DOMPurify prototype pollution XSS — sanitizer bypass — https://blog.example.com/dompurify-pp-xss
+66. 2026-04-18 [TR] nuclei v3.8 — update scanner — https://github.com/projectdiscovery/nuclei/releases/tag/v3.8.0
+67. 2026-04-17 [TL] Eksploitasi ZKP kuantum — kripto — https://blog.example.com/quantum-zkp-exploit
+68. 2026-04-11 [K] Masa depan bounty dengan AI — konteks — https://blog.example.com/future-of-bounties-ai
+69. 2026-04-11 [K] Rust di baseband Pixel — mobile baseband — https://blog.example.com/rust-pixel-baseband
+70. 2026-04-10 [TL] DBSC device-bound cookies — sesi/cookie — https://blog.example.com/dbsc-cookies
+71. 2026-04-10 [TR] Hemat biaya LLM via prompt caching — efisiensi agent — https://blog.example.com/llm-prompt-caching-cost
+72. 2026-04-09 [TR] Handbook pengujian C/C++ — fuzzing native — https://blog.example.com/cpp-testing-handbook
+73. 2026-04-07 [TL] Audit TEE WhatsApp — enclave — https://blog.example.com/whatsapp-tee-audit
+74. 2026-04-07 [TL] Full-read SSRF via OAuth Dynamic Client Registration — SSRF/OAuth — URL tampil terpotong: https://blog.example.com/full-read-ssrf-oauth-dcr-…
+75. 2026-03-31 [TL] Codex command injection mencuri token — agent/CI — https://blog.example.com/codex-command-injection-token
+76. 2026-03-16 [TL] Deserialisasi Java — gadget chain — URL tampil terpotong: https://blog.example.com/java-deserialization-…
+77. 2026-03-11 [TL] LLM needle — ekstraksi konteks LLM — https://blog.example.com/llm-needle
+78. 2026-03-10 [TL] LeakyLooker — kebocoran data BI — https://blog.example.com/leakylooker
+79. 2026-03-10 [TL] Gemini $15k — writeup AI — https://x.com/example/status/gemini-15k
+80. 2026-03-10 [TL] SQLi di AI McKinsey — AI + SQLi — https://blog.example.com/mckinsey-ai-sqli
+81. 2026-03-02 [TR] Burp Bounty Pro v3 — ekstensi Burp — https://github.com/example/burp-bounty-pro
+82. 2026-02-28 [TR] Memory hooks AI agent — workflow agent — https://blog.example.com/ai-memory-hooks
+83. 2026-02-23 [TR] Pentesting GraphQL — checklist GraphQL — URL tampil terpotong: https://blog.example.com/graphql-pentesting-…
+84. 2026-02-17 [TL] TRUfusion pre-auth SSRF ke RCE — chaining SSRF — URL tampil terpotong: https://www.rcesecurity.com/2026/02/when-audits-fail-from-pre-auth-ssrf-to-rce-in-trufusion-enterpri…
+85. 2026-02-10 [TL] RCE Google Antigravity $10.000 — IDE AI — https://www.hacktron.ai/blog/hacking-google-antigravity
+86. 2026-02-06 [TL] Prompt injection ke RCE di Claude Code Action — CI agent — URL tampil terpotong: https://johnstawinski.com/2026/02/05/trusting-claude-with-a-knife-unauthorized-prompt-injection-to-r…
+87. 2026-02-06 [TL] Pointer Authentication Codes iOS — mitigasi iOS — https://blog.reversesociety.co/blog/2026/pointer-authentication-code-for-ios
+88. 2026-02-06 [K] Risiko 0-day ditemukan LLM — konteks AI — https://red.anthropic.com/2026/zero-days/
+89. 2026-02-03 [TL] Cross-tenant GCP Apigee — isolasi tenant — https://omeramiad.com/posts/gatewaytoheaven-gcp-cross-tenant-vulnerability/
+90. 2026-01-30 [TL] Kebocoran nomor telepon Google via IPv6 — bypass rate limit — https://brutecat.com/articles/leaking-google-phones
+91. 2026-01-25 [TL] Trik iframe sandbox memicu dialog auth — sandbox bypass — https://phor3nsic.github.io/2026/01/21/trick-iframe-sandbox.html
+92. 2026-01-20 [TL] Cloudflare ACME WAF bypass mengungkap origin — origin exposure — https://fearsoff.org/research/cloudflare-acme
+93. 2026-01-19 [TL] ATO Facebook via Math.random — RNG lemah — https://ysamm.com/uncategorized/2026/01/17/math-random-facebook-sdk.html
+94. 2026-01-18 [TL] Kompromi raksasa finansial NASDAQ via crop foto ke AWS — upload/crop — https://estse.github.io/posts/compromising-a-nasdaq-financial-giant/
+95. 2026-01-16 [TL] Kebocoran token FXAuth Meta ke 2-click ATO — token leak — https://ysamm.com/uncategorized/2026/01/16/leaking-fxauth-token.html
+96. 2026-01-16 [TL] ATO Instagram via penyalahgunaan Meta Pixel — script abuse — https://ysamm.com/uncategorized/2026/01/16/leaking-fbevents-ato.html
+97. 2026-01-16 [TL] Cross-site leaks mengungkap pengguna Facebook — XS-Leaks — https://ysamm.com/uncategorized/2026/01/16/cross-site-leaks.html
+98. 2026-01-16 [TL] Two-click ATO Facebook via pencurian FXAuth/blob — token theft — https://ysamm.com/uncategorized/2026/01/15/steal-fxauth-leads-instagram-ato.html
+99. 2026-01-16 [TL] Pencurian cookie Datr + AI ke ATO Facebook — trusted device — https://ysamm.com/uncategorized/2026/01/15/steal-dtsg-cookie.html
+100. 2026-01-16 [TL] Self-XSS pembayaran Facebook ke ATO Instagram/Facebook — self-XSS chaining — https://ysamm.com/uncategorized/2026/01/15/self-xss-facebook-payments.html

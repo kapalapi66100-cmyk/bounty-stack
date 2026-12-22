@@ -30,19 +30,19 @@ python3 bounty_stack.py plan --type web --target acme.com --skills-dir library
 ## The library matters
 
 `bounty-stack` is a **router**, not the knowledge itself. The plans reference
-1276 skills (147 core skills referenced across 195 template slots, plus 58 merged from Claude-BugHunter, 13 workflow skills from mdpsec/bug-bounty-hunting-prompts, 62 recon skills from uphiago/recon-skills, 8 OSINT skills from elementalsouls/Claude-OSINT, Cloudflare security-audit, 98 Trail of Bits skills, 5 Pashov Solidity skills, 816 Anthropic cybersecurity skills, 78 Claude-Red offensive skills), so the tool is only useful with a skills
+1300 skills (171 core skills referenced across 223 template slots, plus 58 merged from Claude-BugHunter, 13 workflow skills from mdpsec/bug-bounty-hunting-prompts, 62 recon skills from uphiago/recon-skills, 8 OSINT skills from elementalsouls/Claude-OSINT, Cloudflare security-audit, 98 Trail of Bits skills, 5 Pashov Solidity skills, 816 Anthropic cybersecurity skills, 78 Claude-Red offensive skills), so the tool is only useful with a skills
 library installed. The default library is `~/.hermes/skills`. Point at
 another one with `--skills-dir` (before or after the subcommand) or the
 `BOUNTY_STACK_SKILLS_DIR` environment variable. Each library gets its own
 registry cache, and the cache rebuilds automatically when the library changes.
 
-Run `doctor` to see coverage. An empty library resolves 0/195 refs and every
+Run `doctor` to see coverage. An empty library resolves 0/223 refs and every
 plan phase comes out empty — if that is what you see, install the skills
 library first, the tool alone is not enough.
 
 ## Core library bundle (standalone)
 
-`library/` is the full skills library: 1276 skills across 25 packs. It
+`library/` is the full skills library: 1300 skills across 25 packs. It
 resolves every template ref on its own — that is the library to install.
 
 A smaller core bundle (just the skills the plan templates reference, 100 at
@@ -63,7 +63,7 @@ bounty_stack.py --version
 
 # Render the ordered stack for a target type (mandatory first step of a hunt)
 bounty_stack.py plan --type web --signals idor,graphql,jwt --target acme.com
-# Deep plan: append scored recommendations from the whole 1229-skill library
+# Deep plan: append scored recommendations from the whole 1300-skill library
 bounty_stack.py plan --type web3 --signals solana --deep --skills-dir library
 # Recommend skills for keywords
 bounty_stack.py recommend wordpress supabase --skills-dir library
@@ -116,7 +116,7 @@ Target types: `web`, `api`, `web3`, `llm`, `mobile`, `cloud`, `ai`,
 
 Signals (examples): `idor`, `auth`, `sqli`, `xss`, `ssrf`, `ssti`, `rce`,
 `graphql`, `oauth`, `jwt`, `csrf`, `cors`, `race`, `logic`, `reentrancy`,
-`oracle`, `flashloan`, `llm`, `mcp`, `mobile`, `push`, `deeplink`, `form-ssti`, `infra`, `aws`, and more — 145 signals
+`oracle`, `flashloan`, `llm`, `mcp`, `mobile`, `push`, `deeplink`, `form-ssti`, `infra`, `aws`, and more — 183 signals
 in total; see the `SIGNALS` dict in `bounty_stack.py` for the full list.
 
 ## Workflow

@@ -87,7 +87,7 @@ class BountyStackTest(unittest.TestCase):
         r = self.cli("doctor", "--skills-dir", str(empty))
         self.assertEqual(r.returncode, 0)
         self.assertIn("0 skills, 0 playbooks", r.stdout)
-        self.assertIn("template refs missing: 195", r.stdout)
+        self.assertIn("template refs missing: 223", r.stdout)
 
     def test_plan_all_types_render(self):
         for t in ("web", "api", "web3", "llm", "mobile", "cloud"):
@@ -110,7 +110,7 @@ class BountyStackTest(unittest.TestCase):
         d = json.loads(r.stdout)
         self.assertEqual(d["type"], "web")
         cov = d["coverage"]
-        self.assertEqual(cov["total"], 67)  # web slots
+        self.assertEqual(cov["total"], 82)  # web slots
         self.assertGreater(cov["resolved"], 0)
         self.assertLess(cov["resolved"], cov["total"])
         self.assertNotIn("web:hunt-idor", cov["missing"])  # hunt-idor IS installed
@@ -200,7 +200,7 @@ class BountyStackTest(unittest.TestCase):
         copies = d["duplicates"]["hunt-idor"]["copies"]
         self.assertTrue(all(isinstance(c, dict) and "desc" in c for c in copies))
         missing = d["template_refs_missing"]
-        self.assertTrue(0 < len(missing) < 195)
+        self.assertTrue(0 < len(missing) < 223)
         self.assertNotIn("web:bug-bounty", missing)  # installed in fake lib
         self.assertIn("web:jsmax", missing)  # not installed in fake lib
 
@@ -315,7 +315,7 @@ class BountyStackTest(unittest.TestCase):
         r = self.cli("bundle", "--dir", str(out), "--skills-dir", str(self.lib))
         # Fake lib installs 7 of the 89 template names, so it reports missed.
         self.assertEqual(r.returncode, 1)
-        self.assertIn("copied: 7 skills, missed: 140", r.stdout)
+        self.assertIn("copied: 7 skills, missed: 164", r.stdout)
         # bug-bounty lives at the lib root; hunt-idor resolves to pack-a.
         self.assertTrue((out / "pack-a/hunt-idor/SKILL.md").exists())
         self.assertTrue((out / "bug-bounty/SKILL.md").exists())
@@ -455,6 +455,41 @@ class TemplateConsistencyTest(unittest.TestCase):
             self.assertTrue(isinstance(target, str) and target,
                             f"signal {sig} has no target")
 
+    def test_every_type_has_validate_gates(self):
+        # bb-triage-gate, bb-duplicate-check and fp-check must appear in
+        # every target type's plan, no exceptions (perfection pass 2026-12-23:
+        # fp-check was missing from api/mobile/llm/cloud).
+        gates = {"bb-triage-gate", "bb-duplicate-check", "fp-check"}
+        for t, spec_ in self.bs.TYPES.items():
+            names = {n for _, slots in spec_["phases"] for n, _ in slots}
+            self.assertTrue(gates <= names,
+                            f"{t} missing validate gates: {gates - names}")
+
+    def test_agentic_pack_skills_are_wired(self):
+        # Every skill in the bug-bounty-agentic pack (the 47 technique
+        # skills added 2026-12-23 plus the older core) must be reachable
+        # via a template slot or a signal, never orphaned.
+        pack = HERE.parent / "library" / "bug-bounty-agentic"
+        if not pack.is_dir():
+            self.skipTest("no library/bug-bounty-agentic in this checkout")
+        templ = {n for spec_ in self.bs.TYPES.values()
+                 for _, slots in spec_["phases"] for n, _ in slots}
+        wired = templ | set(self.bs.SIGNALS.values())
+        orphans = sorted(d.name for d in pack.iterdir()
+                         if d.is_dir() and d.name not in wired)
+        self.assertEqual(orphans, [], f"unwired agentic skills: {orphans}")
+
+    def test_signal_targets_resolve_in_library(self):
+        # Every signal target must exist in the shipped library, so a
+        # plan --signals never renders "(skill missing)" for a mapped signal.
+        lib = HERE.parent / "library"
+        if not lib.is_dir():
+            self.skipTest("no library/ in this checkout")
+        names = {p.parent.name for p in lib.rglob("SKILL.md")}
+        missing = sorted({t for t in self.bs.SIGNALS.values()
+                          if t not in names})
+        self.assertEqual(missing, [], f"signal targets missing: {missing}")
+
     def test_signal_targets_are_valid_skill_names(self):
         # Signal targets are appended to the Hunt phase as extras (they are
         # NOT required to be template slots — that is the point of --signals).
@@ -480,7 +515,7 @@ class BundleTest(unittest.TestCase):
             capture_output=True, text=True, env=env, timeout=120)
         self.assertEqual(r.returncode, 0)
         self.assertIn("template refs missing: 0", r.stdout)
-        self.assertIn("1276 skills", r.stdout)
+        self.assertIn("1300 skills", r.stdout)
 
 
 class RealLibraryHealthTest(unittest.TestCase):
